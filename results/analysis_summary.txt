@@ -1,0 +1,70 @@
+=== Disaggregated Prefill/Decode Simulation Summary ===
+
+Total configurations: 540
+Mean throughput gain: 10.76x
+Median throughput gain: 8.26x
+Max throughput gain: 32.37x
+
+Mean TTFT speedup: 312.62x
+Median TTFT speedup: 173.73x
+Max TTFT speedup: 1428.11x
+
+Mean transfer overhead (% E2E): 0.16%
+Mean transfer latency: 3.96 ms
+
+=== By model ===
+ 13B | throughput_gain=9.69x | ttft_speedup=325.59x | transfer_pct=0.21% | transfer_ms=5.72
+ 70B | throughput_gain=15.43x | ttft_speedup=42.81x | transfer_pct=0.01% | transfer_ms=2.42
+  7B | throughput_gain=7.15x | ttft_speedup=569.44x | transfer_pct=0.26% | transfer_ms=3.73
+
+=== By hardware ===
+PCIe 3.0     (16 GB/s) | throughput_gain=9.26x | ttft_speedup=260.88x | transfer_pct=0.41% | transfer_ms=10.17
+PCIe 4.0     (32 GB/s) | throughput_gain=9.38x | ttft_speedup=279.74x | transfer_pct=0.21% | transfer_ms=5.14
+NVLink v3    (200 GB/s) | throughput_gain=12.19x | ttft_speedup=354.13x | transfer_pct=0.02% | transfer_ms=0.41
+NVLink v4    (400 GB/s) | throughput_gain=12.19x | ttft_speedup=355.71x | transfer_pct=0.00% | transfer_ms=0.10
+
+=== Practical thresholds ===
+Configs with throughput_gain >= 1.10x: 94.8%
+Configs with throughput_gain >= 1.25x: 91.1%
+Configs with throughput_gain >= 2.00x: 86.7%
+Configs with throughput_gain >= 4.00x: 71.9%
+Configs with throughput_gain >= 8.00x: 52.2%
+
+Configs with ttft_speedup >= 1.1x: 100.0%
+Configs with ttft_speedup >= 2.0x: 82.2%
+Configs with ttft_speedup >= 5.0x: 74.8%
+Configs with ttft_speedup >= 10.0x: 73.7%
+Configs with ttft_speedup >= 100.0x: 58.0%
+
+=== Top 10 throughput gain configs ===
+model hardware_label  arrival_rate  prompt_len  output_len  throughput_gain  ttft_speedup
+   7B      NVLink v3            16         512         256        32.367089     11.425950
+   7B      NVLink v4            16         512         256        32.367089     11.427371
+  70B      NVLink v3            16         128          64        31.978495      1.785146
+  70B      NVLink v4            16         128          64        31.978495      1.785153
+  13B      NVLink v3            16         256         256        31.622449      1.953248
+  13B      NVLink v4            16         256         256        31.622449      1.953283
+   7B      NVLink v3            16         256         256        31.392638     11.881387
+   7B      NVLink v4            16         256         256        31.392638     11.882192
+  13B      NVLink v3            16         512         256        31.306122      1.887871
+  13B      NVLink v4            16         512         256        31.306122      1.887932
+
+=== Top 10 TTFT speedup configs ===
+model hardware_label  arrival_rate  prompt_len  output_len  ttft_speedup  throughput_gain
+   7B      NVLink v4             4         128         128   1428.110652         4.177370
+   7B      NVLink v4             2         128         256   1426.264324         4.103659
+   7B      NVLink v4             4         128         256   1426.152407         8.170732
+   7B      NVLink v3             4         128         128   1421.189152         4.177370
+   7B      NVLink v3             4         128         256   1419.587299         8.170732
+   7B      NVLink v3             2         128         256   1419.267125         4.103659
+   7B      NVLink v4             8         128         128   1406.046745         8.447130
+   7B      NVLink v3             8         128         128   1399.767294         8.447130
+   7B      NVLink v4             8         128          64   1396.143184         4.366306
+   7B      NVLink v3             8         128          64   1389.581023         4.366306
+
+=== Findings ===
+- Throughput gain should asymptotically approach decode_parallelism when decode is the bottleneck.
+- Gains near 1x happen when the baseline is not yet saturated, especially at low arrival rate and short outputs.
+- TTFT speedup grows sharply once the coupled baseline enters heavy queueing, because prefill blocks decode on the same node.
+- Faster interconnects mainly reduce transfer cost; they matter most when prompt lengths are large and the model KV cache is bigger.
+- Long outputs amplify the value of disaggregation because decode occupies the baseline node for much longer.
